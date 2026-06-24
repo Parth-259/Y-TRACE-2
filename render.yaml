@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: y-trace-india
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # set to a managed Postgres URL in the Render dashboard
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PIPELINE_MODE
+        value: sync
+      - key: SEED_DB
+        value: "true"

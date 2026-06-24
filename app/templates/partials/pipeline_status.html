@@ -1,0 +1,9 @@
+<div class="pipeline">
+  {% for step in steps %}
+  {% if state == 'complete' %}{% set cls = 'done' %}
+  {% elif state == 'failed' %}{% set cls = 'failed' %}
+  {% else %}{% set cls = 'active' if loop.first else '' %}{% endif %}
+  <div class="step {{ cls }}">{{ step }}</div>
+  {% endfor %}
+</div>
+{% if run and run.error_message %}<div class="badge danger mt">{{ run.error_message }}</div>{% endif %}

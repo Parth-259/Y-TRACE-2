@@ -1,0 +1,39 @@
+# Production-like profile: PostgreSQL + Redis + Celery worker.
+# For a quick local run you do NOT need this — see README "Quick start" (SQLite + sync).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ytrace
+      POSTGRES_USER: ytrace
+      POSTGRES_PASSWORD: password
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  app:
+    build: .
+    ports: ["8000:8000"]
+    depends_on: [db, redis]
+    environment:
+      DATABASE_URL: postgresql://ytrace:password@db:5432/ytrace
+      REDIS_URL: redis://redis:6379/0
+      PIPELINE_MODE: celery
+      SEED_DB: "true"
+      SECRET_KEY: change-this-in-production
+    volumes: ["./uploads:/app/uploads"]
+
+  worker:
+    build: .
+    command: celery -A app.workers.tasks worker --loglevel=info
+    depends_on: [db, redis]
+    environment:
+      DATABASE_URL: postgresql://ytrace:password@db:5432/ytrace
+      REDIS_URL: redis://redis:6379/0
+      PIPELINE_MODE: celery
+
+volumes:
+  pgdata:

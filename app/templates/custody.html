@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Chain of Custody · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Chain of Custody Ledger</h1>
+<div class="page-sub">Immutable SHA-256 hash chain. Every event commits to the previous block.</div>
+
+<div class="card">
+  <div class="flex" style="justify-content:space-between">
+    <div style="flex:1;max-width:380px">
+      <label>Case</label>
+      <select id="case" onchange="loadLedger()">
+        {% for c in cases %}<option value="{{ c.id }}">{{ c.case_number }} — {{ c.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" onclick="verify()">✓ Verify Integrity</button>
+  </div>
+  <div id="verify-badge" class="mt"></div>
+  <div id="ledger" class="mt"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function loadLedger() {
+  const id = document.getElementById("case").value;
+  document.getElementById("verify-badge").innerHTML = "";
+  htmx.ajax("GET", `/partials/custody-table/${id}`, { target: "#ledger", swap: "innerHTML" });
+}
+async function verify() {
+  const id = document.getElementById("case").value;
+  const data = await (await fetch(`/custody/${id}/verify`)).json();
+  document.getElementById("verify-badge").innerHTML = data.valid
+    ? `<span class="badge ok">CHAIN INTACT — ${data.blocks_verified}/${data.total_blocks} blocks verified</span>`
+    : `<span class="badge danger">TAMPER DETECTED — failed at block ${data.failed_at}</span>`;
+}
+loadLedger();
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Field Capture · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Field Capture</h1>
+<div class="page-sub">Mobile lateral-flow strip sync. Optimised for 390px field devices.</div>
+
+<div style="max-width:390px;margin:0 auto">
+  <div class="card">
+    <div class="logo" style="font-size:18px"><span class="dot"></span> Y-TRACE FIELD</div>
+    <label>Case</label>
+    <select id="field-case">
+      {% for c in cases %}<option value="{{ c.id }}">{{ c.case_number }}</option>{% endfor %}
+    </select>
+
+    <div class="reticle mt">
+      <video id="cam" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+      <div class="bracket tl"></div><div class="bracket tr"></div>
+      <div class="bracket bl"></div><div class="bracket br"></div>
+      <div class="sweep"></div>
+    </div>
+
+    <button class="btn mt" style="width:100%" onclick="capture()">◉ Capture & Sync</button>
+    <div class="flex mt" style="justify-content:space-between">
+      <span class="muted" id="field-status">Status: ready</span>
+      <span class="badge ok">● Online</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  startCamera("cam");
+  function capture() { captureAndSync("cam", document.getElementById("field-case").value); }
+</script>
+{% endblock %}

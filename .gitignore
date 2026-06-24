@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.db
+*.sqlite3
+uploads/
+reports_out/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store

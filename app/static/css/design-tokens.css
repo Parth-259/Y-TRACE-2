@@ -1,0 +1,33 @@
+/* Y-TRACE design system tokens — single source of truth for the visual identity. */
+:root {
+  --color-bg:         #080C14;
+  --color-surface:    #0E1520;
+  --color-surface-2:  #141E2E;
+  --color-border:     #1E2D45;
+  --color-teal:       #00C9A7;
+  --color-blue:       #0066FF;
+  --color-amber:      #F5A623;
+  --color-crimson:    #FF4560;
+  --color-text:       #E8EDF5;
+  --color-mist:       #7A8BA8;
+
+  --font-display:     'Space Grotesk', sans-serif;
+  --font-body:        'Inter', sans-serif;
+  --font-mono:        'JetBrains Mono', monospace;
+
+  --radius-card:      8px;
+  --radius-input:     4px;
+  --radius-table-row: 2px;
+
+  --shadow-teal-glow: 0 0 20px rgba(0, 201, 167, 0.15);
+  --dna-gradient:     linear-gradient(135deg, #00C9A7 0%, #0066FF 100%);
+
+  --fs-micro: 11px;
+  --fs-data:  13px;
+  --fs-body:  15px;
+  --fs-card:  20px;
+  --fs-section: 32px;
+  --fs-hero:  56px;
+
+  --sidebar-w: 240px;
+}

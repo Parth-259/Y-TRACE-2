@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Y-TRACE{% endblock %}
+
+{% block helix %}
+<svg class="helix-bg" viewBox="0 0 100 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="dna" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#00C9A7"/><stop offset="1" stop-color="#0066FF"/></linearGradient></defs>
+  <path d="M30 0 Q70 25 30 50 Q-10 75 30 100 Q70 125 30 150 Q-10 175 30 200" stroke="url(#dna)" stroke-width="2"/>
+  <path d="M70 0 Q30 25 70 50 Q110 75 70 100 Q30 125 70 150 Q110 175 70 200" stroke="url(#dna)" stroke-width="2"/>
+  {% for y in range(10, 200, 20) %}<line x1="30" y1="{{ y }}" x2="70" y2="{{ y }}" stroke="url(#dna)" stroke-width="1"/>{% endfor %}
+</svg>
+{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Forensic Console</h1>
+<div class="page-sub">Live case overview and system health</div>
+
+<div id="kpis" hx-get="/partials/kpi-cards" hx-trigger="load, every 30s" hx-swap="innerHTML">
+  <div class="grid cols-4"><div class="card kpi"><div class="value">…</div></div></div>
+</div>
+
+<div class="row mt">
+  <div class="card" style="flex:2">
+    <h3>STR Regional Density</h3>
+    <div class="muted mb">Y-haplogroup reference records by region</div>
+    <div id="india-map" style="height:340px;border-radius:8px;overflow:hidden"></div>
+  </div>
+  <div class="card" style="flex:1">
+    <h3>Activity Feed</h3>
+    <div id="feed" class="feed" hx-get="/partials/activity-feed" hx-trigger="load, every 10s" hx-swap="innerHTML"></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <h3>Recent Cases</h3>
+  <table class="data">
+    <thead><tr><th>Case No.</th><th>Title</th><th>Status</th><th>Opened</th></tr></thead>
+    <tbody>
+      {% for c in cases[:10] %}
+      <tr>
+        <td class="mono teal">{{ c.case_number }}</td>
+        <td>{{ c.title }}</td>
+        <td><span class="badge {{ 'ok' if c.status.value in ['active','open'] else ('warn' if c.status.value=='filed' else 'mist') }}">{{ c.status.value }}</span></td>
+        <td class="mono muted">{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="muted">No cases yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}<script>initIndiaMap("india-map");</script>{% endblock %}

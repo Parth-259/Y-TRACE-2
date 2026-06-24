@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Y-TRACE INDIA — Sign in</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/design-tokens.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <div class="logo" style="font-size:26px"><span class="dot"></span> Y-TRACE</div>
+      <div class="page-sub">Forensic Genomics Platform · Secure Sign-in</div>
+      {% if error %}<div class="badge danger mb">{{ error }}</div>{% endif %}
+      <form method="post" action="/login">
+        <label>Email</label>
+        <input type="email" name="email" value="scientist@ytrace.in" required />
+        <label>Password</label>
+        <input type="password" name="password" value="scientist123" required />
+        <button class="btn" type="submit" style="width:100%">Authenticate →</button>
+      </form>
+      <div class="demo">
+        <b class="mist">DEMO LOGINS</b><br />
+        scientist@ytrace.in / scientist123<br />
+        supervisor@ytrace.in / supervisor123<br />
+        field@ytrace.in / field123
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Population DB · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Population Database Query</h1>
+<div class="page-sub">Stratified Y-STR matching against the India reference database.</div>
+
+<div class="row">
+  <div class="card" style="flex:1">
+    <h3>Query Builder</h3>
+    <label>Region</label>
+    <div class="chips" id="regions">
+      {% for r in ['north','south','east','west','central','northeast'] %}
+      <span class="chip" data-region="{{ r }}" onclick="this.classList.toggle('active')">{{ r[:1].upper() }}{{ r[1:] }}</span>
+      {% endfor %}
+    </div>
+    <label>Language group</label>
+    <div class="chips" id="langs">
+      {% for l in ['indo_aryan','dravidian','tibeto_burman','austroasiatic'] %}
+      <span class="chip" data-lang="{{ l }}" onclick="this.classList.toggle('active')">{{ l.replace('_',' ') }}</span>
+      {% endfor %}
+    </div>
+    <label>Haplotype (allele per locus)</label>
+    <div class="grid cols-2" style="gap:0 10px">
+      {% set demo = {'DYS390':24,'DYS389I':13,'DYS389II':29,'DYS19':15,'DYS391':10,'DYS392':11,'DYS393':13,'DYS385a':11,'DYS385b':14,'DYS438':10,'DYS439':12,'DYS448':19} %}
+      {% for locus, val in demo.items() %}
+      <div><label>{{ locus }}</label><input class="locus mono" data-locus="{{ locus }}" value="{{ val }}" /></div>
+      {% endfor %}
+    </div>
+    <button class="btn" onclick="runQuery()">◎ Search Database</button>
+  </div>
+
+  <div class="card" style="flex:1.3">
+    <h3>Result</h3>
+    <div class="hero-stat">
+      <div class="num" id="lr">—</div>
+      <div class="cap">Likelihood Ratio</div>
+    </div>
+    <div id="freq" class="muted" style="text-align:center"></div>
+    <div class="mt"><div class="muted">Locus importance (ΔLR)</div><div id="shap" class="chart" style="height:260px"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function runQuery() {
+  const haplotype = {};
+  document.querySelectorAll(".locus").forEach((i) => {
+    const v = parseInt(i.value); if (!isNaN(v)) haplotype[i.dataset.locus] = v;
+  });
+  const region = [...document.querySelectorAll("#regions .chip.active")].map((c) => c.dataset.region);
+  const language_group = [...document.querySelectorAll("#langs .chip.active")].map((c) => c.dataset.lang);
+  const res = await fetch("/population/query", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ haplotype, region, language_group }),
+  });
+  const data = await res.json();
+  if (!res.ok) { document.getElementById("freq").innerHTML = `<span class="badge danger">${data.detail}</span>`; return; }
+  document.getElementById("lr").textContent = data.lr ? data.lr.toExponential(2) : "—";
+  document.getElementById("freq").innerHTML =
+    `${data.frequency_statement} · ${data.n_matches} match(es) in ${data.stratum_size} records`;
+  initSHAP("shap", data.shap_values || {});
+}
+runQuery();
+</script>
+{% endblock %}

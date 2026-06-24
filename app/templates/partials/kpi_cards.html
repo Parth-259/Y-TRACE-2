@@ -1,0 +1,8 @@
+<div class="grid cols-4">
+  {% for k in kpis %}
+  <div class="card kpi">
+    <div class="value">{{ k.value }}</div>
+    <div class="label">{{ k.label }}</div>
+  </div>
+  {% endfor %}
+</div>

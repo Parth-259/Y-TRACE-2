@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Sample Analysis · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Sample Analysis Workspace</h1>
+<div class="page-sub">Upload an electropherogram (CSV: base_pair,rfu) or run a built-in demo. The pipeline runs end-to-end.</div>
+
+<div class="row">
+  <!-- Left: sample info + input -->
+  <div class="card" style="flex:1">
+    <h3>Sample Input</h3>
+    <form id="run-form" onsubmit="return false;">
+      <label>Case</label>
+      <select name="case_id" id="case_id">
+        {% for c in cases %}<option value="{{ c.id }}">{{ c.case_number }} — {{ c.title }}</option>{% endfor %}
+      </select>
+      <label>Sample type</label>
+      <select name="sample_type">
+        <option>blood</option><option>saliva</option><option>semen</option>
+        <option>touch</option><option>swab</option>
+      </select>
+      <label>Collection location</label>
+      <input name="collection_location" placeholder="e.g. Scene-1, New Delhi" />
+      <label>Electropherogram (.csv / .txt)</label>
+      <input type="file" name="file" id="file" accept=".csv,.txt" />
+      <button class="btn" onclick="runAnalysis()">▶ Run Pipeline</button>
+      <div class="flex mt">
+        <button class="btn ghost" onclick="runDemo('single')">Demo: single</button>
+        <button class="btn ghost" onclick="runDemo('mixture')">Demo: mixture</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Centre: trace + pipeline -->
+  <div class="card" style="flex:2">
+    <h3>Electropherogram</h3>
+    <div id="epg" class="chart"></div>
+    <div class="mt"><div class="muted mb">Pipeline</div>
+      <div class="pipeline" id="pipeline"></div>
+      <div id="scan" style="display:none" class="mt"><div class="scan"></div></div>
+    </div>
+  </div>
+
+  <!-- Right: outputs -->
+  <div class="card" style="flex:1.2">
+    <h3>Pipeline Output</h3>
+    <div id="results" class="muted">Run a sample to see results.</div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const STEPS = ["UPLOAD","EXTRACT","CALL","DECONVOLVE","MATCH","LR","REPORT"];
+let lastRun = null;
+
+function drawPipeline(state) {
+  const el = document.getElementById("pipeline");
+  el.innerHTML = STEPS.map((s) => {
+    let cls = "step";
+    if (state === "complete") cls += " done";
+    else if (state === "failed") cls += " failed";
+    return `<div class="${cls}">${s}</div>`;
+  }).join("");
+}
+
+async function postRun(extra) {
+  document.getElementById("scan").style.display = "block";
+  document.getElementById("results").innerHTML = '<div class="muted">Running pipeline…</div>';
+  const fd = new FormData(document.getElementById("run-form"));
+  fd.set("case_id", document.getElementById("case_id").value);
+  Object.entries(extra || {}).forEach(([k, v]) => fd.set(k, v));
+  try {
+    const res = await fetch("/analysis/run", { method: "POST", body: fd });
+    const data = await res.json();
+    document.getElementById("scan").style.display = "none";
+    if (!res.ok) { drawPipeline("failed"); document.getElementById("results").innerHTML =
+      `<div class="badge danger">${data.detail || "Failed"}</div>`; return; }
+    lastRun = data;
+    renderResult(data);
+  } catch (e) {
+    document.getElementById("scan").style.display = "none";
+    drawPipeline("failed");
+  }
+}
+function runAnalysis() { postRun({}); }
+function runDemo(kind) { const f = document.getElementById("file"); f.value = ""; postRun({ demo: kind }); }
+
+async function renderResult(run) {
+  drawPipeline(run.status === "complete" ? "complete" : "failed");
+  if (run.status !== "complete") {
+    document.getElementById("results").innerHTML = `<div class="badge danger">${run.error_message || "Pipeline failed"}</div>`;
+    return;
+  }
+  const noc = run.noc_posterior || {};
+  const lociCount = Object.keys(run.allele_calls || {}).length;
+  const oneIn = run.lr_value ? Math.round(run.lr_value).toLocaleString() : "—";
+  document.getElementById("results").innerHTML = `
+    <table class="data"><tbody>
+      <tr><td class="mist">Loci called</td><td class="mono teal">${lociCount}</td></tr>
+      <tr><td class="mist">NOC (contributors)</td><td class="mono teal">${noc.noc ?? "—"}</td></tr>
+      <tr><td class="mist">Likelihood Ratio</td><td class="mono teal">${run.lr_value ? run.lr_value.toExponential(2) : "—"}</td></tr>
+      <tr><td class="mist">Population freq.</td><td class="mono">1 in ${oneIn}</td></tr>
+      <tr><td class="mist">Reference pop.</td><td class="mono">${run.lr_population || "—"}</td></tr>
+    </tbody></table>
+    <div class="mt"><div class="muted">NOC posterior</div><div id="noc" class="chart" style="height:160px"></div></div>
+    <button class="btn amber mt" onclick="generateReport()">⚖ Generate Court Report</button>
+    <div id="report-link" class="mt"></div>`;
+  if (noc.posterior) initNOC("noc", noc.posterior);
+
+  // Draw the electropherogram from the stored trace.
+  try {
+    const t = await (await fetch(`/analysis/${run.id}/trace`)).json();
+    const markers = (t.markers || []).map((m) => ({ coord: m.coord, value: m.value }));
+    initElectropherogram("epg", t.trace, markers);
+  } catch (e) {}
+}
+
+async function generateReport() {
+  if (!lastRun) return;
+  const res = await fetch("/reports/generate", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ case_id: parseInt(document.getElementById("case_id").value), analysis_run_id: lastRun.id }),
+  });
+  const data = await res.json();
+  document.getElementById("report-link").innerHTML = res.ok
+    ? `<a class="teal" href="/reports/${data.id}/preview" target="_blank">Open report #${data.id} →</a>`
+    : `<span class="badge danger">${data.detail || "Report failed"}</span>`;
+}
+
+drawPipeline("idle");
+</script>
+{% endblock %}

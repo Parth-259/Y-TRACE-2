@@ -1,0 +1,16 @@
+<table class="data ledger">
+  <thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Hash</th><th>Prev. Hash</th></tr></thead>
+  <tbody>
+  {% for b in blocks %}
+    <tr>
+      <td>{{ b.timestamp.strftime('%H:%M:%S') }}</td>
+      <td>{{ b.event_type }}</td>
+      <td>{{ b.actor_id }}</td>
+      <td class="teal" title="{{ b.block_hash }}">{{ b.block_hash[:10] }}…</td>
+      <td class="mist" title="{{ b.previous_hash }}">{{ b.previous_hash[:10] }}…</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No custody blocks for this case.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

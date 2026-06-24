@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Court Reports · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Court-Ready Reports</h1>
+<div class="page-sub">Preview, supervisor sign-off, and e-Courts filing.</div>
+
+<div class="row">
+  <div class="card" style="flex:1">
+    <h3>Reports</h3>
+    <table class="data">
+      <thead><tr><th>#</th><th>Case</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for r in reports %}
+        <tr>
+          <td class="mono">{{ r.id }}</td>
+          <td class="mono">{{ r.case_id }}</td>
+          <td><span class="badge {{ 'ok' if r.status.value=='filed' else ('warn' if r.status.value=='ready' else 'mist') }}">{{ r.status.value }}</span></td>
+          <td><button class="btn ghost" onclick="openReport({{ r.id }}, '{{ r.status.value }}', '{{ r.court_receipt_id or '' }}')">Open</button></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">No reports yet. Generate one from Sample Analysis.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="flex:2">
+    <h3>Preview</h3>
+    <iframe id="preview" style="width:100%;height:460px;border:1px solid var(--color-border);border-radius:8px;background:#fff"></iframe>
+    <div id="meta" class="mt"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let current = null;
+function openReport(id, status, receipt) {
+  current = id;
+  document.getElementById("preview").src = `/reports/${id}/preview`;
+  document.getElementById("meta").innerHTML = `
+    <div class="flex" style="gap:14px">
+      <span class="badge ${status==='filed'?'ok':'warn'}">${status.toUpperCase()}</span>
+      <span class="muted">e-Courts CIS: <b class="teal">● connected (mock)</b></span>
+      ${receipt ? `<span class="mono teal">${receipt}</span>` : ""}
+    </div>
+    <div class="flex mt">
+      <button class="btn" onclick="signReport()">Supervisor Sign-off</button>
+      <button class="btn amber" onclick="fileReport()">⚖ File with Court</button>
+    </div>
+    <div id="action-msg" class="mt muted"></div>`;
+}
+async function signReport() {
+  const res = await fetch(`/reports/${current}/sign`, { method: "POST" });
+  const d = await res.json();
+  document.getElementById("action-msg").innerHTML = res.ok
+    ? `<span class="badge ok">Signed</span>` : `<span class="badge danger">${d.detail}</span>`;
+}
+async function fileReport() {
+  const res = await fetch(`/reports/${current}/file`, { method: "POST" });
+  const d = await res.json();
+  document.getElementById("action-msg").innerHTML = res.ok
+    ? `<span class="badge ok">Filed — ${d.receipt_id}</span>` : `<span class="badge danger">${d.detail}</span>`;
+}
+</script>
+{% endblock %}

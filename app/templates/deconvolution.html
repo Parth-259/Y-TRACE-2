@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Mixture Deconvolution · Y-TRACE{% endblock %}
+{% block content %}
+<h1 class="page-title">Mixture Deconvolution</h1>
+<div class="page-sub">Multi-contributor separation and posterior probability for the latest completed analysis.</div>
+
+{% if not run %}
+<div class="card"><div class="muted">No completed analysis yet. Run a sample on the Sample Analysis page first.</div></div>
+{% else %}
+<div class="row">
+  <div class="card" style="flex:1.3">
+    <h3>NOC Posterior — “How many contributors?”</h3>
+    <div id="noc" class="chart" style="height:280px"></div>
+    <div class="muted">MAP estimate: <b class="teal mono">{{ run.noc_posterior.noc }}</b>
+      · allele floor {{ run.noc_posterior.allele_floor }}</div>
+  </div>
+  <div class="card" style="flex:1">
+    <h3>Contributors</h3>
+    {% for c in run.mixture_profiles %}
+    <div class="card mb" style="{{ 'border-style:dashed' if c.match_status=='Unknown' }}">
+      <div class="flex" style="justify-content:space-between">
+        <b>{{ c.label }} (#{{ c.contributor_id }})</b>
+        <span class="badge {{ 'ok' if c.match_status=='Matched' else ('warn' if c.match_status=='Partial' else 'mist') }}">{{ c.match_status }}</span>
+      </div>
+      <div class="muted">p = {{ c.probability }}</div>
+      <div class="mono" style="font-size:var(--fs-micro);color:var(--color-mist);margin-top:6px">
+        {% for locus, allele in c.allele_profile.items() %}{{ locus }}:{{ allele }}&nbsp; {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mt">
+  <h3>Locus Importance (jackknife / SHAP-style ΔLR)</h3>
+  <div class="muted mb">Which loci drove the strength of the match</div>
+  <div id="shap" class="chart" style="height:320px"></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if run %}
+<script id="run-data" type="application/json">
+{ "posterior": {{ run.noc_posterior.posterior|tojson }}, "shap": {{ run.shap_values|tojson }} }
+</script>
+<script>
+  const RD = JSON.parse(document.getElementById("run-data").textContent);
+  initNOC("noc", RD.posterior);
+  initSHAP("shap", RD.shap || {});
+</script>
+{% endif %}
+{% endblock %}

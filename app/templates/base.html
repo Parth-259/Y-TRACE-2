@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Y-TRACE INDIA{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/design-tokens.css" />
+  <link rel="stylesheet" href="/static/css/components.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo"><span class="dot"></span> Y-TRACE</div>
+    <nav class="nav">
+      <a href="/dashboard"     class="{{ 'active' if active=='dashboard' }}">▣ Dashboard</a>
+      <a href="/analysis"      class="{{ 'active' if active=='analysis' }}">⌁ Sample Analysis</a>
+      <a href="/deconvolution" class="{{ 'active' if active=='deconvolution' }}">⧉ Mixture Deconv.</a>
+      <a href="/population"    class="{{ 'active' if active=='population' }}">◎ Population DB</a>
+      <a href="/custody"       class="{{ 'active' if active=='custody' }}">⛓ Chain of Custody</a>
+      <a href="/reports"       class="{{ 'active' if active=='reports' }}">⚖ Court Reports</a>
+      <a href="/field"         class="{{ 'active' if active=='field' }}">⌖ Field Capture</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="user-badge">
+      <div>{{ user.full_name if user else "—" }}</div>
+      <div class="role">{{ user.role.value if user else "" }}</div>
+      <div class="sys-status"><span class="dot" style="width:8px;height:8px"></span> System nominal · v1.0.0</div>
+      <a href="/logout" class="muted" style="font-size:var(--fs-micro)">Sign out →</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="lab">FORENSIC SCIENCE LABORATORY · {{ user.lab_id if user else "" }}</div>
+      <div class="lab">{{ user.full_name if user else "" }} · <span class="teal">{{ user.role.value.upper() if user else "" }}</span></div>
+    </div>
+    <div class="content">
+      {% block helix %}{% endblock %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/india-map.js"></script>
+<script src="/static/js/field-capture.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

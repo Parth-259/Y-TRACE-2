@@ -1,0 +1,19 @@
+# --- Core (required to run the default SQLite profile) ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlmodel==0.0.22
+pydantic-settings==2.7.1
+python-jose[cryptography]==3.3.0
+bcrypt==4.2.1
+python-multipart==0.0.20
+jinja2==3.1.5
+email-validator==2.2.0
+numpy==2.2.1
+scipy==1.15.0
+
+# --- Optional (production / extras). Safe to install but not required for local run. ---
+# weasyprint==63.1        # PDF export (needs system cairo/pango); HTML fallback used if absent
+# psycopg[binary]==3.2.3  # PostgreSQL driver
+# celery==5.4.0           # async task queue
+# redis==5.2.1            # Celery broker/result backend
+# boto3==1.35.92          # S3-compatible storage in prod

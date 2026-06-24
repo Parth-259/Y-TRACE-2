@@ -1,0 +1,16 @@
+{% set icons = {'case_opened':'▣','sample_received':'⇪','analysis_run':'⌁','report_generated':'⚖','report_signed':'✓','court_filed':'⚖','field_sync':'⌖'} %}
+{% for e in events %}
+<div class="item">
+  <div class="teal">{{ icons.get(e.event_type, '◆') }}</div>
+  <div style="flex:1">
+    <div>{{ e.description }}</div>
+    <div class="flex" style="gap:10px">
+      <span class="time">{{ e.timestamp.strftime('%H:%M:%S') }}</span>
+      <span class="hash">{{ e.block_hash[:8] }}…</span>
+      <span class="time">{{ e.actor_id }}</span>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="muted">No activity yet.</div>
+{% endfor %}

@@ -1,0 +1,5 @@
+{
+  "type": "FeatureCollection",
+  "_note": "Placeholder. The dashboard map uses /partials/region-density with regional centroids (offline). Drop a full India-states GeoJSON here and switch india-map.js to L.geoJSON() for true choropleth polygons.",
+  "features": []
+}
