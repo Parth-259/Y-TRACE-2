@@ -22,10 +22,10 @@
       <input name="collection_location" placeholder="e.g. Scene-1, New Delhi" />
       <label>Electropherogram (.csv / .txt)</label>
       <input type="file" name="file" id="file" accept=".csv,.txt" />
-      <button class="btn" onclick="runAnalysis()">▶ Run Pipeline</button>
+      <button type="button" class="btn" onclick="runAnalysis()">▶ Run Pipeline</button>
       <div class="flex mt">
-        <button class="btn ghost" onclick="runDemo('single')">Demo: single</button>
-        <button class="btn ghost" onclick="runDemo('mixture')">Demo: mixture</button>
+        <button type="button" class="btn ghost" onclick="runDemo('single')">Demo: single</button>
+        <button type="button" class="btn ghost" onclick="runDemo('mixture')">Demo: mixture</button>
       </div>
     </form>
   </div>
@@ -52,20 +52,41 @@
 <script>
 const STEPS = ["UPLOAD","EXTRACT","CALL","DECONVOLVE","MATCH","LR","REPORT"];
 let lastRun = null;
+let animIdx = 0;
+let animTimer = null;
 
-function drawPipeline(state) {
+// mode: 'idle' | 'run' | 'complete' | 'failed'. idx = current step for run/failed.
+function drawPipeline(mode, idx = 0) {
   const el = document.getElementById("pipeline");
-  el.innerHTML = STEPS.map((s) => {
+  el.innerHTML = STEPS.map((s, i) => {
     let cls = "step";
-    if (state === "complete") cls += " done";
-    else if (state === "failed") cls += " failed";
+    if (mode === "complete") cls += " done";
+    else if (mode === "failed") cls += i < idx ? " done" : (i === idx ? " failed" : "");
+    else if (mode === "run") cls += i < idx ? " done" : (i === idx ? " active" : "");
     return `<div class="${cls}">${s}</div>`;
   }).join("");
+}
+
+function startPipelineAnim() {
+  clearInterval(animTimer);
+  animIdx = 0;
+  drawPipeline("run", 0);
+  // Walk the steps while the request is in flight; stop just before REPORT.
+  animTimer = setInterval(() => {
+    if (animIdx < STEPS.length - 1) { animIdx++; drawPipeline("run", animIdx); }
+  }, 240);
+}
+
+function stopPipelineAnim(ok) {
+  clearInterval(animTimer);
+  animTimer = null;
+  drawPipeline(ok ? "complete" : "failed", animIdx);
 }
 
 async function postRun(extra) {
   document.getElementById("scan").style.display = "block";
   document.getElementById("results").innerHTML = '<div class="muted">Running pipeline…</div>';
+  startPipelineAnim();
   const fd = new FormData(document.getElementById("run-form"));
   fd.set("case_id", document.getElementById("case_id").value);
   Object.entries(extra || {}).forEach(([k, v]) => fd.set(k, v));
@@ -73,20 +94,26 @@ async function postRun(extra) {
     const res = await fetch("/analysis/run", { method: "POST", body: fd });
     const data = await res.json();
     document.getElementById("scan").style.display = "none";
-    if (!res.ok) { drawPipeline("failed"); document.getElementById("results").innerHTML =
-      `<div class="badge danger">${data.detail || "Failed"}</div>`; return; }
+    const ok = res.ok && data.status === "complete";
+    stopPipelineAnim(ok);
+    if (!ok) {
+      document.getElementById("results").innerHTML =
+        `<div class="badge danger">${data.detail || data.error_message || "Pipeline failed"}</div>`;
+      return;
+    }
     lastRun = data;
     renderResult(data);
   } catch (e) {
     document.getElementById("scan").style.display = "none";
-    drawPipeline("failed");
+    stopPipelineAnim(false);
+    document.getElementById("results").innerHTML =
+      `<div class="badge danger">Network error: ${e.message}</div>`;
   }
 }
 function runAnalysis() { postRun({}); }
 function runDemo(kind) { const f = document.getElementById("file"); f.value = ""; postRun({ demo: kind }); }
 
 async function renderResult(run) {
-  drawPipeline(run.status === "complete" ? "complete" : "failed");
   if (run.status !== "complete") {
     document.getElementById("results").innerHTML = `<div class="badge danger">${run.error_message || "Pipeline failed"}</div>`;
     return;
